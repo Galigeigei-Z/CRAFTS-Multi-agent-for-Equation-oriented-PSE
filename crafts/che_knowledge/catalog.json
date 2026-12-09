@@ -1,0 +1,247 @@
+{
+  "schema_version": "compositional_che_skill_catalog/1",
+  "catalog_version": "2026-08-13-r001",
+  "purpose": "Small public-domain ChE components that require model-owned selection, placement, and interconnection.",
+  "authoring_boundary": {
+    "reference_topology_used": false,
+    "reference_specification_used": false,
+    "registered_identifiers_used": false,
+    "execution_adapter_used": false,
+    "legacy_case_log_used": false
+  },
+  "skills": [
+    {
+      "skill_id": "explicit_material_boundaries/v1",
+      "knowledge_class": "constraint",
+      "summary": "Represent externally supplied feeds and requested products as explicit graph boundaries.",
+      "retrieval_terms": ["product stream", "product streams", "feed and treated water", "feed receives", "separate regeneration", "separate diluate"],
+      "roles": [
+        {"role": "external_feed", "capability": "feed_source"},
+        {"role": "external_product", "capability": "product_sink"}
+      ],
+      "local_relations": [],
+      "constraints": ["Do not use null endpoints for named external feeds or products."],
+      "capabilities": ["explicit_feed_boundary", "explicit_product_boundary"]
+    },
+    {
+      "skill_id": "upstream_conditioning/v1",
+      "knowledge_class": "motif",
+      "summary": "Adjust a feed with a reagent or conditioning step before a downstream treatment operation.",
+      "retrieval_terms": ["chemical dosing", "caustic dosing", "alkalinity adjustment", "acid dosing", "conditioning"],
+      "roles": [
+        {"role": "feed", "capability": "feed_source"},
+        {"role": "conditioner", "capability": "mixer"},
+        {"role": "downstream_treatment", "capability": "generic_unit"}
+      ],
+      "local_relations": [
+        {"source_role": "feed", "source_port": "material_out", "destination_role": "conditioner", "destination_port": "material_in:process_feed"},
+        {"source_role": "conditioner", "source_port": "material_out", "destination_role": "downstream_treatment", "destination_port": "material_in"}
+      ],
+      "constraints": ["Represent a separately supplied reagent as an additional feed to the conditioner."],
+      "capabilities": ["feed_conditioning", "multi_inlet_mixing"]
+    },
+    {
+      "skill_id": "staged_contacting/v1",
+      "knowledge_class": "motif",
+      "summary": "Represent sequential rapid-contact and slower-contact operations as distinct stages.",
+      "retrieval_terms": ["rapid mixing", "flocculation", "staged mixing", "coagulation"],
+      "roles": [
+        {"role": "rapid_contact", "capability": "mixer"},
+        {"role": "slow_contact", "capability": "generic_unit"}
+      ],
+      "local_relations": [
+        {"source_role": "rapid_contact", "source_port": "material_out", "destination_role": "slow_contact", "destination_port": "material_in"}
+      ],
+      "constraints": ["Do not collapse stages with materially different residence-time or mixing duties."],
+      "capabilities": ["ordered_treatment_stages"]
+    },
+    {
+      "skill_id": "multicompartment_conversion/v1",
+      "knowledge_class": "primitive",
+      "summary": "A compartmented electrochemical unit preserves distinct inlet and outlet material channels.",
+      "retrieval_terms": ["bipolar membrane", "electrodialysis", "diluate", "acid and base feeds"],
+      "roles": [
+        {"role": "compartmented_unit", "capability": "multi_compartment_unit"}
+      ],
+      "local_relations": [],
+      "constraints": ["Do not merge chemically distinct compartment feeds or products."],
+      "capabilities": ["named_material_channels", "multiple_products"]
+    },
+    {
+      "skill_id": "service_regeneration_split/v1",
+      "knowledge_class": "motif",
+      "summary": "A service treatment operation may produce a treated stream and a distinct regeneration or waste stream.",
+      "retrieval_terms": ["ion exchange", "regeneration", "treated water", "waste outlet"],
+      "roles": [
+        {"role": "service_unit", "capability": "separator"},
+        {"role": "treated_product", "capability": "product_sink"},
+        {"role": "regeneration_or_waste", "capability": "product_sink"}
+      ],
+      "local_relations": [
+        {"source_role": "service_unit", "source_port": "material_out:treated", "destination_role": "treated_product", "destination_port": "material_in"},
+        {"source_role": "service_unit", "source_port": "material_out:waste", "destination_role": "regeneration_or_waste", "destination_port": "material_in"}
+      ],
+      "constraints": ["Keep service product and regeneration or waste handling as distinct outlets."],
+      "capabilities": ["service_cycle", "two_outlet_separation"]
+    },
+    {
+      "skill_id": "lead_lag_capacity/v1",
+      "knowledge_class": "motif",
+      "summary": "Two guard or adsorption beds can operate in lead-lag order for breakthrough protection.",
+      "retrieval_terms": ["lead lag", "guard loading", "guard bed", "adsorption beds"],
+      "roles": [
+        {"role": "lead_bed", "capability": "generic_unit"},
+        {"role": "lag_bed", "capability": "generic_unit"}
+      ],
+      "local_relations": [
+        {"source_role": "lead_bed", "source_port": "material_out", "destination_role": "lag_bed", "destination_port": "material_in"}
+      ],
+      "constraints": ["Preserve the ordered protection duty; do not represent lead-lag beds as one anonymous block."],
+      "capabilities": ["breakthrough_protection", "bed_switchover"]
+    },
+    {
+      "skill_id": "emergency_treatment_branch/v1",
+      "knowledge_class": "motif",
+      "summary": "Route an off-spec or emergency stream through a dedicated treatment branch before release or recovery.",
+      "retrieval_terms": ["emergency scrubber", "emergency acid scrubber", "emergency caustic scrubbing", "flare gas", "off spec"],
+      "roles": [
+        {"role": "branch_split", "capability": "splitter"},
+        {"role": "emergency_treatment", "capability": "generic_unit"},
+        {"role": "safe_terminal", "capability": "product_sink"}
+      ],
+      "local_relations": [
+        {"source_role": "branch_split", "source_port": "material_out:emergency", "destination_role": "emergency_treatment", "destination_port": "material_in"},
+        {"source_role": "emergency_treatment", "source_port": "material_out", "destination_role": "safe_terminal", "destination_port": "material_in"}
+      ],
+      "constraints": ["Keep normal and emergency routing distinguishable."],
+      "capabilities": ["conditional_branch", "emissions_protection"]
+    },
+    {
+      "skill_id": "thermal_duty_split/v1",
+      "knowledge_class": "motif",
+      "summary": "Split a recoverable thermal resource between two independently represented heat demands.",
+      "retrieval_terms": ["exhaust between", "heating and absorption chilling", "overhead vapor split", "heat allocation", "thermal duty split"],
+      "roles": [
+        {"role": "thermal_split", "capability": "splitter"},
+        {"role": "heat_demand_a", "capability": "generic_unit"},
+        {"role": "heat_demand_b", "capability": "generic_unit"}
+      ],
+      "local_relations": [
+        {"source_role": "thermal_split", "source_port": "material_out:duty_a", "destination_role": "heat_demand_a", "destination_port": "material_in"},
+        {"source_role": "thermal_split", "source_port": "material_out:duty_b", "destination_role": "heat_demand_b", "destination_port": "material_in"}
+      ],
+      "constraints": ["Do not hide competing duties in a single scalar connection."],
+      "capabilities": ["resource_allocation", "heat_integration"]
+    },
+    {
+      "skill_id": "heat_driven_separation/v1",
+      "knowledge_class": "primitive",
+      "summary": "A heat-driven separation consumes a thermal input while maintaining a distinct process-material path.",
+      "retrieval_terms": ["absorption chilling", "digestate separation", "reboiler", "heat driven separation"],
+      "roles": [
+        {"role": "heat_driven_unit", "capability": "generic_unit"}
+      ],
+      "local_relations": [],
+      "constraints": ["Keep utility and process-material connections semantically distinct."],
+      "capabilities": ["thermal_input", "material_separation"]
+    },
+    {
+      "skill_id": "vent_capture_treatment/v1",
+      "knowledge_class": "motif",
+      "summary": "Capture a storage or process vent and send it to a treatment or recovery operation.",
+      "retrieval_terms": ["storage vent", "vent recovery", "prevent ammonia release", "vent capture"],
+      "roles": [
+        {"role": "vent_source", "capability": "feed_source"},
+        {"role": "vent_treatment", "capability": "generic_unit"},
+        {"role": "recovered_product", "capability": "product_sink"}
+      ],
+      "local_relations": [
+        {"source_role": "vent_source", "source_port": "material_out", "destination_role": "vent_treatment", "destination_port": "material_in"},
+        {"source_role": "vent_treatment", "source_port": "material_out", "destination_role": "recovered_product", "destination_port": "material_in"}
+      ],
+      "constraints": ["Represent the vent path explicitly instead of treating loss as an unmodelled sink."],
+      "capabilities": ["vent_recovery", "emissions_control"]
+    },
+    {
+      "skill_id": "recycle_return/v1",
+      "knowledge_class": "motif",
+      "summary": "Return a recoverable stream through an explicit recycle edge to an upstream receiving operation.",
+      "retrieval_terms": ["scrubber recycle", "condensate return", "recirculation", "recycle", "return loop"],
+      "roles": [
+        {"role": "recycle_source", "capability": "generic_unit"},
+        {"role": "upstream_receiver", "capability": "mixer"}
+      ],
+      "local_relations": [
+        {"source_role": "recycle_source", "source_port": "material_out", "destination_role": "upstream_receiver", "destination_port": "material_in:recycle"}
+      ],
+      "constraints": ["Mark the closing edge as recycle or as an initialization tear candidate."],
+      "capabilities": ["recycle_closure", "tear_candidate"]
+    },
+    {
+      "skill_id": "resource_allocation_branch/v1",
+      "knowledge_class": "motif",
+      "summary": "Allocate one upstream resource between two downstream conversion or storage paths.",
+      "retrieval_terms": ["electricity split", "hydrogen storage", "dispatch demand", "allocate", "allocation"],
+      "roles": [
+        {"role": "resource_split", "capability": "splitter"},
+        {"role": "path_a", "capability": "generic_unit"},
+        {"role": "path_b", "capability": "generic_unit"}
+      ],
+      "local_relations": [
+        {"source_role": "resource_split", "source_port": "material_out:path_a", "destination_role": "path_a", "destination_port": "material_in"},
+        {"source_role": "resource_split", "source_port": "material_out:path_b", "destination_role": "path_b", "destination_port": "material_in"}
+      ],
+      "constraints": ["Represent both competing paths and their shared resource boundary."],
+      "capabilities": ["resource_allocation", "dispatch_coupling"]
+    },
+    {
+      "skill_id": "coproduct_recovery/v1",
+      "knowledge_class": "motif",
+      "summary": "Recover a useful coproduct from a conversion operation as a separate explicit outlet.",
+      "retrieval_terms": ["coproduct", "co product", "valorizing", "oxygen product"],
+      "roles": [
+        {"role": "conversion_unit", "capability": "separator"},
+        {"role": "coproduct_sink", "capability": "product_sink"}
+      ],
+      "local_relations": [
+        {"source_role": "conversion_unit", "source_port": "material_out:coproduct", "destination_role": "coproduct_sink", "destination_port": "material_in"}
+      ],
+      "constraints": ["Do not merge a valorized coproduct with the principal product path."],
+      "capabilities": ["multiple_products", "coproduct_accounting"]
+    },
+    {
+      "skill_id": "vapor_recompression_loop/v1",
+      "knowledge_class": "motif",
+      "summary": "Compress a vapor stream and return its elevated-grade heat to a heat-consuming separation duty.",
+      "retrieval_terms": ["vapor recompression", "heat pumping", "heat pump", "compressor power"],
+      "roles": [
+        {"role": "vapor_source", "capability": "generic_unit"},
+        {"role": "compressor", "capability": "pressure_changer"},
+        {"role": "heat_receiver", "capability": "generic_unit"}
+      ],
+      "local_relations": [
+        {"source_role": "vapor_source", "source_port": "material_out", "destination_role": "compressor", "destination_port": "material_in"},
+        {"source_role": "compressor", "source_port": "material_out", "destination_role": "heat_receiver", "destination_port": "material_in"}
+      ],
+      "constraints": ["Account for compressor work and preserve the vapor source's product split."],
+      "capabilities": ["temperature_lift", "heat_recovery"]
+    },
+    {
+      "skill_id": "multi_level_utility_cascade/v1",
+      "knowledge_class": "motif",
+      "summary": "Represent high-, medium-, and low-grade utility levels with explicit letdown or exchange relationships.",
+      "retrieval_terms": ["hp mp lp", "multi pressure steam", "steam generation", "steam level", "utility cascade"],
+      "roles": [
+        {"role": "high_grade_header", "capability": "utility_header"},
+        {"role": "medium_grade_header", "capability": "utility_header"},
+        {"role": "low_grade_header", "capability": "utility_header"}
+      ],
+      "local_relations": [
+        {"source_role": "high_grade_header", "source_port": "material_out:letdown", "destination_role": "medium_grade_header", "destination_port": "material_in:from_high"},
+        {"source_role": "medium_grade_header", "source_port": "material_out:letdown", "destination_role": "low_grade_header", "destination_port": "material_in:from_medium"}
+      ],
+      "constraints": ["Do not collapse distinct pressure or quality levels into one utility node."],
+      "capabilities": ["utility_cascade", "site_heat_integration"]
+    }
+  ]
+}
